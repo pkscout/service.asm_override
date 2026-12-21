@@ -2,6 +2,7 @@
 <addon id="service.asm_override" name="Audio Stream Monitor Override" version="0.1.0" provider-name="pkscout">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
+        <import addon="script.module.requests" version="2.22.0+matrix.1" />
     </requires>
     <extension point="xbmc.service" library="service.py"/>
     <extension point="xbmc.addon.metadata">
