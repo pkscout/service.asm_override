@@ -20,35 +20,40 @@ class UpdateNowPlaying(xbmc.Player):
 
     def onAVStarted(self):
         station = self.getPlayingItem().getLabel()
+        self._log('AV started for station: %s' % station)
         if station != 'Q99':
             self._log('Not Q99, ignoring...')
             return
         self.MONITOR.waitForAbort(2)
-        is_pvr_radio = False
         playing_file = self.getPlayingFile()
-        if self.isPlayingAudio() and playing_file.startswith("pvr://"):
-            is_pvr_radio = True
-            self._log('this is probably a PVR radio station')
+        if self.isPlayingAudio():
             self._log('Trying to update now playing information for %s' %
                       playing_file)
-            while playing_file.startswith("pvr://"):
+            while self.isPlayingAudio():
                 self._log('Polling for now playing information...')
-                item = xbmcgui.ListItem()
-                item.setPath(playing_file)
+                try:
+                    item = xbmcgui.ListItem()
+                    tag = item.getMusicInfoTag()
+                except RuntimeError as e:
+                    self._log('Error getting music info tag: %s' % str(e))
+                    break
                 artist, title = self._poll_for_info()
                 if artist:
-                    item.setInfo(
-                        'music', {'title': title, 'artist': artist})
+                    tag.setTitle(title)
+                    tag.setArtist(artist)
+                    tag.setAlbum(station)
                 else:
-                    item.setInfo('music', {'title': station, 'artist': ''})
-                self.updateInfoTag(item)
+                    tag.setTitle(station)
+                    tag.setArtist('')
+                try:
+                    self.updateInfoTag(item)
+                except RuntimeError as e:
+                    self._log('Error updating info tag: %s' % str(e))
+                    break
                 self._log(
                     'Updating now playing information with %s and %s' % (artist, title))
                 if self.MONITOR.waitForAbort(30):
                     break
-        if not is_pvr_radio:
-            self._log('this is not a PVR radio station %s' % playing_file)
-        else:
             self._log('playback apparently stopped...')
 
     def _get_infolabel(self, item, windowid='Home'):
